@@ -1,6 +1,6 @@
-import { pdf } from '@react-pdf/renderer'
-import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useMemo, useState } from 'react'
+import { pdf } from "@react-pdf/renderer";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
 import {
   LuCalendar,
   LuCheck,
@@ -16,67 +16,68 @@ import {
   LuTicket,
   LuTrash2,
   LuUser,
-} from 'react-icons/lu'
-import Swal from 'sweetalert2'
+} from "react-icons/lu";
+import Swal from "sweetalert2";
 
 import {
   puntosVentaAPI,
   sorteoAPI,
   suerteAPI,
   ticketAPI,
-} from '@/api/index.api'
-import DetalleJugadasModal from '@/components/DetalleJugadasModal'
-import ModalPagoTicket from '@/components/ModalPagoTicket'
-import TicketModal from '@/components/TicketModal'
-import Title from '@/components/Titlte'
-import { useAuthStore } from '@/store/useAuthStore'
-import { useCajaStore } from '@/store/useCajaStore'
-import ComprobantePagoTemplate from '@/templates/ComprobanteTemplate'
-import TicketTemplate from '@/templates/TicketTemplate'
+} from "@/api/index.api";
+import DetalleJugadasModal from "@/components/DetalleJugadasModal";
+import ModalPagoTicket from "@/components/ModalPagoTicket";
+import TicketModal from "@/components/TicketModal";
+import Title from "@/components/Titlte";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useCajaStore } from "@/store/useCajaStore";
+import ComprobantePagoTemplate from "@/templates/ComprobanteTemplate";
+import TicketTemplate from "@/templates/TicketTemplate";
 
 // Variantes de animación existentes...
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.05 } },
-}
+};
 
 const rowVariants = {
   hidden: { x: -10, opacity: 0 },
-  visible: { x: 0, opacity: 1, transition: { duration: 0.4, ease: 'easeOut' } },
+  visible: { x: 0, opacity: 1, transition: { duration: 0.4, ease: "easeOut" } },
   exit: { opacity: 0, scale: 0.95 },
-}
+};
 
 const Tickets = () => {
-  const [loading, setLoading] = useState(true)
-  const [showModal, setShowModal] = useState(false)
-  const [isPayModalOpen, setIsPayModalOpen] = useState(false)
-  const [ticketToPay, setTicketToPay] = useState(null)
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [isPayModalOpen, setIsPayModalOpen] = useState(false);
+  const [ticketToPay, setTicketToPay] = useState(null);
 
   // ESTADOS DE FILTRADO (Añadidos los nuevos)
-  const [filterCodigo, setFilterCodigo] = useState('')
-  const [filterFechaInicio, setFilterFechaInicio] = useState('')
-  const [filterFechaFin, setFilterFechaFin] = useState('')
-  const [filterPuntoVenta, setFilterPuntoVenta] = useState('Todos')
-  const [filterEstado, setFilterEstado] = useState('Todos')
+  const [filterCodigo, setFilterCodigo] = useState("");
+  const [filterFechaInicio, setFilterFechaInicio] = useState("");
+  const [filterFechaFin, setFilterFechaFin] = useState("");
+  const [filterPuntoVenta, setFilterPuntoVenta] = useState("Todos");
+  const [filterEstado, setFilterEstado] = useState("Todos");
 
   // Estado para el debounce del código
-  const [debouncedCodigo, setDebouncedCodigo] = useState('')
+  const [debouncedCodigo, setDebouncedCodigo] = useState("");
 
   // ... (Estados para modales, catálogos, usuario, caja existentes) ...
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
-  const [selectedTicketDetails, setSelectedTicketDetails] = useState(null)
-  const { user } = useAuthStore()
-  const { setCaja } = useCajaStore()
-  const [sorteos, setSorteos] = useState([])
-  const [suertes, setSuertes] = useState([])
-  const [puntosVenta, setPuntosVenta] = useState([])
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [selectedTicketDetails, setSelectedTicketDetails] = useState(null);
+  const { user, esAdminGeneral, puntoVentaId } = useAuthStore();
+  const pvAsignado = puntoVentaId ?? user?.PuntoVentaId ?? null;
+  const { setCaja } = useCajaStore();
+  const [sorteos, setSorteos] = useState([]);
+  const [suertes, setSuertes] = useState([]);
+  const [puntosVenta, setPuntosVenta] = useState([]);
 
   // ESTADOS DE SERVIDOR PARA TICKETS Y PAGINACIÓN
-  const [tickets, setTickets] = useState([])
-  const [totalItems, setTotalItems] = useState(0)
-  const [totalPages, setTotalPages] = useState(1)
-  const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 8
+  const [tickets, setTickets] = useState([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 8;
 
   // 1. CARGA INICIAL DE CATÁLOGOS/ESTÁTICOS (Sin cambios)
   const fetchInitialData = async () => {
@@ -85,30 +86,33 @@ const Tickets = () => {
         sorteoAPI.listarParaVenderTickets(),
         puntosVentaAPI.listarTodos(),
         suerteAPI.listarTodas(),
-      ])
+      ]);
 
-      setSorteos(respSorteos.data?.sorteos || [])
-      setPuntosVenta(respPuntosVenta.data.puntosVentas || [])
-      setSuertes(respSuertes.data.suertes || [])
+      setSorteos(respSorteos.data?.sorteos || []);
+      setPuntosVenta(respPuntosVenta.data.puntosVentas || []);
+      setSuertes(respSuertes.data.suertes || []);
     } catch (error) {
-      console.error('Error al cargar catálogos iniciales:', error)
+      console.error("Error al cargar catálogos iniciales:", error);
     }
-  }
+  };
 
   const handleResetFiltros = () => {
-    setFilterCodigo('')
-    setFilterFechaInicio('')
-    setFilterFechaFin('')
-    setFilterPuntoVenta('Todos')
-    setFilterEstado('Todos')
-    setCurrentPage(1) // Volvemos a la primera página
+    setFilterCodigo("");
+    setFilterFechaInicio("");
+    setFilterFechaFin("");
+    setFilterPuntoVenta("Todos");
+    setFilterEstado("Todos");
+    setCurrentPage(1); // Volvemos a la primera página
+    setFilterPuntoVenta(!esAdminGeneral && pvAsignado ? pvAsignado : "Todos");
     // Opcional: Esto disparará automáticamente la recarga gracias al useEffect
-  }
+  };
 
   // 2. CONSULTA DINÁMICA DE TICKETS AL SERVIDOR (Paginada y Filtrada)
   const fetchTicketsPaginados = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
+      const pvEfectivo =
+        !esAdminGeneral && pvAsignado ? pvAsignado : filterPuntoVenta;
       // Mapeamos los filtros del frontend a las Query Strings esperadas por el Backend
       const params = {
         page: currentPage,
@@ -119,49 +123,50 @@ const Tickets = () => {
         codigo: debouncedCodigo,
         fechaInicio: filterFechaInicio,
         fechaFin: filterFechaFin,
-      }
+        PuntoVentaId: pvEfectivo,
+      };
 
-      const response = await ticketAPI.listarTodos(params)
+      const response = await ticketAPI.listarTodos(params);
 
-      setTickets(response.data?.tickets || [])
-      console.log(response.data?.tickets)
+      setTickets(response.data?.tickets || []);
+      console.log(response.data?.tickets);
 
-      setTotalItems(response.data?.totalItems || 0)
-      setTotalPages(response.data?.totalPages || 1)
+      setTotalItems(response.data?.totalItems || 0);
+      setTotalPages(response.data?.totalPages || 1);
     } catch (error) {
       Swal.fire({
-        title: 'Error',
+        title: "Error",
         text:
           error.response?.data?.message ||
-          'No se pudo sincronizar la información de tickets con el servidor',
-        icon: 'error',
-      })
+          "No se pudo sincronizar la información de tickets con el servidor",
+        icon: "error",
+      });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   // EFECTO DE CARGA INICIAL
   useEffect(() => {
-    fetchInitialData()
-  }, [])
+    fetchInitialData();
+  }, []);
 
   // EFECTO PARA EL DEBOUNCE DEL CÓDIGO
   useEffect(() => {
     // Cuando el usuario escribe, esperamos 500ms antes de actualizar 'debouncedCodigo'
     const handler = setTimeout(() => {
-      setDebouncedCodigo(filterCodigo)
-    }, 500) // 500ms de espera
+      setDebouncedCodigo(filterCodigo);
+    }, 500); // 500ms de espera
 
     // Si el usuario vuelve a escribir antes de que pasen los 500ms, cancelamos el timeout anterior
     return () => {
-      clearTimeout(handler)
-    }
-  }, [filterCodigo])
+      clearTimeout(handler);
+    };
+  }, [filterCodigo]);
 
   // DISPARADOR DE CARGA DE DATOS CUANDO CAMBIAN LOS FILTROS O LA PÁGINA
   useEffect(() => {
-    fetchTicketsPaginados()
+    fetchTicketsPaginados();
   }, [
     currentPage,
     filterPuntoVenta,
@@ -169,221 +174,221 @@ const Tickets = () => {
     debouncedCodigo,
     filterFechaInicio,
     filterFechaFin,
-  ])
+  ]);
 
   // Resetear a la página 1 en caso de alterar cualquier criterio de búsqueda
   useEffect(() => {
-    setCurrentPage(1)
+    setCurrentPage(1);
   }, [
     filterPuntoVenta,
     filterEstado,
     debouncedCodigo,
     filterFechaInicio,
     filterFechaFin,
-  ])
+  ]);
 
   // ... (Handlers de Pago, Impresión, Anulación y Fechas Visuales existentes) ...
   const handleConfirmarPagoReal = async (ticketId, puntoVentaId, cajaId) => {
     Swal.fire({
-      title: 'PROCESANDO PAGO...',
+      title: "PROCESANDO PAGO...",
       allowOutsideClick: false,
       didOpen: () => {
-        Swal.showLoading()
+        Swal.showLoading();
       },
-      customClass: { popup: 'rounded-[2rem]' },
-    })
+      customClass: { popup: "rounded-[2rem]" },
+    });
 
     try {
-      const response = await ticketAPI.pagarTicket(ticketId, user.id, cajaId)
+      const response = await ticketAPI.pagarTicket(ticketId, user.id, cajaId);
       if (response.status === 200) {
-        setIsPayModalOpen(false)
+        setIsPayModalOpen(false);
         await Swal.fire({
-          title: '¡PAGO EXITOSO!',
+          title: "¡PAGO EXITOSO!",
           text:
             response.data?.message ||
             response.message ||
-            'Cobro procesado con éxito.',
-          icon: 'success',
-          confirmButtonColor: '#EAB308',
-          customClass: { popup: 'rounded-[2rem]' },
-        })
-        setCaja(response.data.caja)
-        fetchTicketsPaginados()
+            "Cobro procesado con éxito.",
+          icon: "success",
+          confirmButtonColor: "#EAB308",
+          customClass: { popup: "rounded-[2rem]" },
+        });
+        setCaja(response.data.caja);
+        fetchTicketsPaginados();
 
-        return response.data
+        return response.data;
       }
-      return null
+      return null;
     } catch (error) {
       Swal.fire({
-        title: 'ERROR EN PAGO',
+        title: "ERROR EN PAGO",
         text: error.response?.data?.message || error.message,
-        icon: 'error',
-        confirmButtonColor: '#ef4444',
-        customClass: { popup: 'rounded-[2rem]' },
-      })
-      return null
+        icon: "error",
+        confirmButtonColor: "#ef4444",
+        customClass: { popup: "rounded-[2rem]" },
+      });
+      return null;
     }
-  }
+  };
 
   const handlePrintTicket = async (ticket) => {
     try {
       Swal.fire({
-        title: 'PREPARANDO TICKET...',
+        title: "PREPARANDO TICKET...",
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading(),
-        customClass: { popup: 'rounded-[2rem]' },
-      })
+        customClass: { popup: "rounded-[2rem]" },
+      });
 
-      const doc = <TicketTemplate ticket={ticket} suertes={suertes} />
-      const blob = await pdf(doc).toBlob()
-      const url = URL.createObjectURL(blob)
+      const doc = <TicketTemplate ticket={ticket} suertes={suertes} />;
+      const blob = await pdf(doc).toBlob();
+      const url = URL.createObjectURL(blob);
 
-      const iframe = document.createElement('iframe')
-      iframe.style.display = 'none'
-      iframe.src = url
-      document.body.appendChild(iframe)
+      const iframe = document.createElement("iframe");
+      iframe.style.display = "none";
+      iframe.src = url;
+      document.body.appendChild(iframe);
 
       iframe.onload = () => {
-        iframe.contentWindow.focus()
-        iframe.contentWindow.print()
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
 
         setTimeout(() => {
-          document.body.removeChild(iframe)
-          URL.revokeObjectURL(url)
-        }, 2000)
-        Swal.close()
-      }
+          document.body.removeChild(iframe);
+          URL.revokeObjectURL(url);
+        }, 2000);
+        Swal.close();
+      };
     } catch (error) {
       Swal.fire({
-        title: 'Error de impresión',
-        icon: 'error',
+        title: "Error de impresión",
+        icon: "error",
         text: `Errpr al imprimir ticket: ${error.message}`,
-      })
+      });
     }
-  }
+  };
 
   const handlePrintComprobante = async (ticket) => {
     try {
       Swal.fire({
-        title: 'GENERANDO COMPROBANTE...',
+        title: "GENERANDO COMPROBANTE...",
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading(),
-        customClass: { popup: 'rounded-[2rem]' },
-      })
+        customClass: { popup: "rounded-[2rem]" },
+      });
 
-      const doc = <ComprobantePagoTemplate ticket={ticket} user={user} />
-      const blob = await pdf(doc).toBlob()
-      const url = URL.createObjectURL(blob)
+      const doc = <ComprobantePagoTemplate ticket={ticket} user={user} />;
+      const blob = await pdf(doc).toBlob();
+      const url = URL.createObjectURL(blob);
 
-      const iframe = document.createElement('iframe')
-      iframe.style.position = 'fixed'
-      iframe.style.right = '0'
-      iframe.style.bottom = '0'
-      iframe.style.width = '0'
-      iframe.style.height = '0'
-      iframe.style.border = '0'
-      iframe.src = url
-      document.body.appendChild(iframe)
+      const iframe = document.createElement("iframe");
+      iframe.style.position = "fixed";
+      iframe.style.right = "0";
+      iframe.style.bottom = "0";
+      iframe.style.width = "0";
+      iframe.style.height = "0";
+      iframe.style.border = "0";
+      iframe.src = url;
+      document.body.appendChild(iframe);
 
       iframe.onload = () => {
-        iframe.contentWindow.focus()
-        iframe.contentWindow.print()
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
 
         setTimeout(() => {
-          document.body.removeChild(iframe)
-          URL.revokeObjectURL(url)
-        }, 3000)
-        Swal.close()
-      }
+          document.body.removeChild(iframe);
+          URL.revokeObjectURL(url);
+        }, 3000);
+        Swal.close();
+      };
     } catch (error) {
       Swal.fire({
-        title: 'Error de impresión',
+        title: "Error de impresión",
         text:
           error.response?.data?.message ||
-          'No se pudo generar el comprobante de pago',
-        icon: 'error',
-        confirmButtonColor: '#ef4444',
-        customClass: { popup: 'rounded-[2rem]' },
-      })
+          "No se pudo generar el comprobante de pago",
+        icon: "error",
+        confirmButtonColor: "#ef4444",
+        customClass: { popup: "rounded-[2rem]" },
+      });
     }
-  }
+  };
 
   const handleAnularTicket = async (ticket) => {
     const result = await Swal.fire({
-      title: '¿Confirmar Anulación?',
+      title: "¿Confirmar Anulación?",
       text: `El ticket #${ticket.codigo} se anulará irreversiblemente.`,
-      icon: 'warning',
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Sí, anular ticket',
-    })
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Sí, anular ticket",
+    });
 
     if (result.isConfirmed) {
       Swal.fire({
-        title: 'Procesando anulación...',
+        title: "Procesando anulación...",
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading(),
-      })
+      });
 
       try {
-        const response = await ticketAPI.anularTicket(ticket.id, user.id)
+        const response = await ticketAPI.anularTicket(ticket.id, user.id);
 
         if (response.status === 200) {
           Swal.fire({
-            title: '¡Anulado!',
-            text: 'El ticket ha sido anulado correctamente.',
-            icon: 'success',
-            confirmButtonColor: '#EAB308',
-          })
-          fetchTicketsPaginados()
+            title: "¡Anulado!",
+            text: "El ticket ha sido anulado correctamente.",
+            icon: "success",
+            confirmButtonColor: "#EAB308",
+          });
+          fetchTicketsPaginados();
         }
       } catch (error) {
         Swal.fire({
-          title: 'Error',
-          text: error.response?.data?.message || 'No se pudo anular el ticket',
-          icon: 'error',
-          confirmButtonColor: '#ef4444',
-        })
+          title: "Error",
+          text: error.response?.data?.message || "No se pudo anular el ticket",
+          icon: "error",
+          confirmButtonColor: "#ef4444",
+        });
       }
     }
-  }
+  };
 
   const formatVisualFecha = (dateString) => {
-    if (!dateString) return ''
-    const [year, month, day] = dateString.split('-')
-    return `${day}/${month}/${year}`
-  }
+    if (!dateString) return "";
+    const [year, month, day] = dateString.split("-");
+    return `${day}/${month}/${year}`;
+  };
 
   // ... (Cálculo de paginación existente) ...
   const renderPageNumbers = useMemo(() => {
-    const pages = []
-    const maxVisibleButtons = 5
+    const pages = [];
+    const maxVisibleButtons = 5;
 
     if (totalPages <= maxVisibleButtons + 2) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
     } else {
-      let startPage = Math.max(2, currentPage - 2)
-      let endPage = Math.min(totalPages - 1, currentPage + 2)
+      let startPage = Math.max(2, currentPage - 2);
+      let endPage = Math.min(totalPages - 1, currentPage + 2);
 
       if (currentPage <= 3) {
-        endPage = maxVisibleButtons
+        endPage = maxVisibleButtons;
       } else if (currentPage >= totalPages - 2) {
-        startPage = totalPages - maxVisibleButtons + 1
+        startPage = totalPages - maxVisibleButtons + 1;
       }
 
-      pages.push(1)
-      if (startPage > 2) pages.push('ellipsis-left')
+      pages.push(1);
+      if (startPage > 2) pages.push("ellipsis-left");
 
       for (let i = startPage; i <= endPage; i++) {
-        pages.push(i)
+        pages.push(i);
       }
 
-      if (endPage < totalPages - 1) pages.push('ellipsis-right')
-      pages.push(totalPages)
+      if (endPage < totalPages - 1) pages.push("ellipsis-right");
+      pages.push(totalPages);
     }
-    return pages
-  }, [totalPages, currentPage])
+    return pages;
+  }, [totalPages, currentPage]);
 
   return (
     <motion.div initial="hidden" animate="visible" className="w-full pb-10">
@@ -393,11 +398,11 @@ const Tickets = () => {
           descripcion="Auditoría, venta y control financiero de emisiones"
         />
         <motion.button
-          whileHover={{ scale: 1.02, backgroundColor: '#EAB308' }}
+          whileHover={{ scale: 1.02, backgroundColor: "#EAB308" }}
           whileTap={{ scale: 0.98 }}
           onClick={() => {
-            setSelectedTicketDetails(null)
-            setShowModal(true)
+            setSelectedTicketDetails(null);
+            setShowModal(true);
           }}
           className="bg-luck-gold text-black font-black py-4 px-8 rounded-2xl flex items-center justify-center gap-2 uppercase text-xs shadow-lg shadow-luck-gold/20 italic "
         >
@@ -479,6 +484,7 @@ const Tickets = () => {
               <select
                 value={filterPuntoVenta}
                 onChange={(e) => setFilterPuntoVenta(e.target.value)}
+                disabled={!esAdminGeneral && Boolean(pvAsignado)}
                 className="w-full bg-black border border-white/10 text-white rounded-2xl py-3.5 px-4 text-xs cursor-pointer focus:outline-none focus:border-luck-gold/50 appearance-none pr-10"
               >
                 <option value="Todos">Todas</option>
@@ -574,8 +580,8 @@ const Tickets = () => {
                 ) : tickets.length > 0 ? (
                   tickets.map((ticket) => {
                     const esTicketInvalido =
-                      ticket.estado === 'Anulado' ||
-                      ticket.estado === 'Expirado'
+                      ticket.estado === "Anulado" ||
+                      ticket.estado === "Expirado";
                     return (
                       <motion.tr
                         key={ticket.id}
@@ -583,8 +589,8 @@ const Tickets = () => {
                         layout
                         className={
                           esTicketInvalido
-                            ? 'bg-zinc-950/40 opacity-40 transition-colors'
-                            : 'group hover:bg-white/[0.01] transition-colors'
+                            ? "bg-zinc-950/40 opacity-40 transition-colors"
+                            : "group hover:bg-white/[0.01] transition-colors"
                         }
                       >
                         <td className="p-7 pl-10">
@@ -604,7 +610,7 @@ const Tickets = () => {
                               {ticket?.Sorteo?.jornada}
                             </span>
                             <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-mono">
-                              <LuCalendar size={12} />{' '}
+                              <LuCalendar size={12} />{" "}
                               {formatVisualFecha(ticket?.Sorteo?.fechaSorteo)}
                             </div>
                           </div>
@@ -616,23 +622,24 @@ const Tickets = () => {
                               <LuStore size={14} className="text-zinc-600" />
                               {ticket?.PuntosVentum?.nombre ||
                                 ticket?.PuntosVenta?.nombre ||
-                                'Matriz'}
+                                "Matriz"}
                             </div>
                             <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold">
-                              <LuUser size={12} />{' '}
-                              {ticket?.Cliente?.nombre || 'Consumidor Final'}
+                              <LuUser size={12} />{" "}
+                              {ticket?.Cliente?.nombre || "Consumidor Final"}
                             </div>
                           </div>
                         </td>
 
                         <td className="p-7">
                           <span
-                            className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${ticket.resultado === 'Ganador'
-                              ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                              : ticket.resultado === 'No Ganador'
-                                ? 'bg-zinc-900 text-zinc-600 border-white/5'
-                                : 'bg-blue-500/5 text-blue-400 border-blue-500/10'
-                              }`}
+                            className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${
+                              ticket.resultado === "Ganador"
+                                ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                                : ticket.resultado === "No Ganador"
+                                  ? "bg-zinc-900 text-zinc-600 border-white/5"
+                                  : "bg-blue-500/5 text-blue-400 border-blue-500/10"
+                            }`}
                           >
                             {ticket.resultado}
                           </span>
@@ -640,7 +647,7 @@ const Tickets = () => {
 
                         <td className="p-7">
                           <div
-                            className={`flex items-center font-black ${ticket.resultado === 'Ganador' ? 'text-white' : 'text-zinc-700'}`}
+                            className={`flex items-center font-black ${ticket.resultado === "Ganador" ? "text-white" : "text-zinc-700"}`}
                           >
                             <span className="text-base tracking-tighter">
                               $ {parseFloat(ticket.montoTotalPremio).toFixed(2)}
@@ -650,12 +657,13 @@ const Tickets = () => {
 
                         <td className="p-7">
                           <span
-                            className={`px-3 py-1 rounded-full text-[9px] font-black uppercase border ${ticket.estado === 'Pagado'
-                              ? 'bg-zinc-900 text-emerald-500 border-emerald-500/30'
-                              : ticket.estado === 'Anulado'
-                                ? 'bg-red-500/10 text-red-500 border-red-500/20'
-                                : 'bg-zinc-950 text-zinc-600 border-white/5'
-                              }`}
+                            className={`px-3 py-1 rounded-full text-[9px] font-black uppercase border ${
+                              ticket.estado === "Pagado"
+                                ? "bg-zinc-900 text-emerald-500 border-emerald-500/30"
+                                : ticket.estado === "Anulado"
+                                  ? "bg-red-500/10 text-red-500 border-red-500/20"
+                                  : "bg-zinc-950 text-zinc-600 border-white/5"
+                            }`}
                           >
                             {ticket.estado}
                           </span>
@@ -665,8 +673,8 @@ const Tickets = () => {
                             <div className="flex justify-end gap-2">
                               <button
                                 onClick={() => {
-                                  setSelectedTicketDetails(ticket)
-                                  setIsDetailsOpen(true)
+                                  setSelectedTicketDetails(ticket);
+                                  setIsDetailsOpen(true);
                                 }}
                                 className="p-2.5 bg-zinc-900/50 border border-white/5 rounded-xl text-zinc-400 hover:text-white transition-colors flex items-center justify-center"
                                 title="Ver números apostados"
@@ -674,19 +682,19 @@ const Tickets = () => {
                                 <LuEye size={16} />
                               </button>
 
-                              {ticket.resultado === 'Ganador' &&
-                                (ticket.estado === 'Pending' ||
-                                  ticket.estado === 'Pendiente') && (
+                              {ticket.resultado === "Ganador" &&
+                                (ticket.estado === "Pending" ||
+                                  ticket.estado === "Pendiente") && (
                                   <motion.button
                                     whileHover={{
                                       scale: 1.05,
                                       backgroundColor:
-                                        'rgba(16, 185, 129, 0.1)',
+                                        "rgba(16, 185, 129, 0.1)",
                                     }}
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => {
-                                      setTicketToPay(ticket)
-                                      setIsPayModalOpen(true)
+                                      setTicketToPay(ticket);
+                                      setIsPayModalOpen(true);
                                     }}
                                     className="flex items-center gap-2 px-4 py-2 border border-emerald-500/50 text-emerald-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
                                   >
@@ -694,7 +702,7 @@ const Tickets = () => {
                                   </motion.button>
                                 )}
 
-                              {ticket.estado === 'Pagado' && (
+                              {ticket.estado === "Pagado" && (
                                 <button
                                   onClick={() => handlePrintComprobante(ticket)}
                                   className="p-2.5 bg-zinc-900/50 border border-white/5 rounded-xl text-emerald-500 hover:bg-emerald-500 hover:text-black transition-all"
@@ -725,7 +733,7 @@ const Tickets = () => {
                           <td></td>
                         )}
                       </motion.tr>
-                    )
+                    );
                   })
                 ) : (
                   <motion.tr initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -760,7 +768,7 @@ const Tickets = () => {
 
               <div className="flex items-center gap-1">
                 {renderPageNumbers.map((page, index) => {
-                  if (page === 'ellipsis-left' || page === 'ellipsis-right') {
+                  if (page === "ellipsis-left" || page === "ellipsis-right") {
                     return (
                       <span
                         key={`ellipsis-${index}`}
@@ -768,21 +776,22 @@ const Tickets = () => {
                       >
                         ...
                       </span>
-                    )
+                    );
                   }
 
                   return (
                     <button
                       key={page}
                       onClick={() => setCurrentPage(page)}
-                      className={`w-8 h-8 rounded-lg text-[9px] font-black transition-all cursor-pointer ${currentPage === page
-                        ? 'bg-luck-gold text-black'
-                        : 'text-zinc-500 hover:bg-white/5 hover:text-zinc-300'
-                        }`}
+                      className={`w-8 h-8 rounded-lg text-[9px] font-black transition-all cursor-pointer ${
+                        currentPage === page
+                          ? "bg-luck-gold text-black"
+                          : "text-zinc-500 hover:bg-white/5 hover:text-zinc-300"
+                      }`}
                     >
                       {page}
                     </button>
-                  )
+                  );
                 })}
               </div>
 
@@ -824,13 +833,13 @@ const Tickets = () => {
       <DetalleJugadasModal
         isOpen={isDetailsOpen}
         onClose={() => {
-          setIsDetailsOpen(false)
-          setSelectedTicketDetails(null)
+          setIsDetailsOpen(false);
+          setSelectedTicketDetails(null);
         }}
         ticket={selectedTicketDetails}
       />
     </motion.div>
-  )
-}
+  );
+};
 
-export default Tickets
+export default Tickets;

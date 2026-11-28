@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import {
   LuCalendar,
   LuDollarSign,
@@ -8,84 +8,120 @@ import {
   LuTicket,
   LuTrendingUp,
   LuTrophy,
-} from 'react-icons/lu'
-import Swal from 'sweetalert2'
+} from "react-icons/lu";
+import Swal from "sweetalert2";
 
-import { puntosVentaAPI, statsAPI } from '@/api/index.api'
-import Title from '@/components/Titlte'
+import { puntosVentaAPI, statsAPI } from "@/api/index.api";
+import Title from "@/components/Titlte";
+import { useAuthStore } from "@/store/useAuthStore";
 
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.05 } },
-}
+};
 
 const cardVariants = {
   hidden: { y: 20, opacity: 0 },
-  visible: { y: 0, opacity: 1, transition: { duration: 0.4, ease: 'easeOut' } },
-}
+  visible: { y: 0, opacity: 1, transition: { duration: 0.4, ease: "easeOut" } },
+};
 
 const Reportes = () => {
-  // ESTADOS DE FILTROS: Ahora fechas personalizadas
-  const [fechaInicio, setFechaInicio] = useState(new Date().toLocaleDateString('en-CA'))
-  const [fechaFin, setFechaFin] = useState(new Date().toLocaleDateString('en-CA'))
-  const [puntoVentaFilter, setPuntoVentaFilter] = useState('Todos')
+  const esAdminGeneral = useAuthStore((state) => state.esAdminGeneral);
+  const puntoVentaUsuario = useAuthStore((state) => state.puntoVentaId);
+
+  // ESTADOS DE FILTROS: Si no es Admin General, se fija a su punto de venta
+  const [fechaInicio, setFechaInicio] = useState(
+    new Date().toLocaleDateString("en-CA"),
+  );
+  const [fechaFin, setFechaFin] = useState(
+    new Date().toLocaleDateString("en-CA"),
+  );
+  const [puntoVentaFilter, setPuntoVentaFilter] = useState(
+    !esAdminGeneral && puntoVentaUsuario ? puntoVentaUsuario : "Todos",
+  );
 
   // ESTADOS DE DATOS REALES
-  const [puntosVenta, setPuntosVenta] = useState([])
-  const [sucursalesData, setSucursalesData] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [puntosVenta, setPuntosVenta] = useState([]);
+  const [sucursalesData, setSucursalesData] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // KPIs REALES GLOBALES
   const [kpis, setKpis] = useState({
     ventasTotales: 0.0,
     premiosPorPagar: 0.0,
     utilidadNeta: 0.0,
-  })
+  });
+
+  useEffect(() => {
+    if (!esAdminGeneral && puntoVentaUsuario) {
+      setPuntoVentaFilter(puntoVentaUsuario);
+    }
+  }, [esAdminGeneral, puntoVentaUsuario]);
 
   // Helper para buscar el nombre real de la sucursal
   const obtenerNombreSucursal = (id) => {
-    const encontrar = puntosVenta.find((p) => p.id === id)
-    return encontrar ? encontrar.nombre : 'Sucursal Desconocida'
-  }
+    const encontrar = puntosVenta.find((p) => p.id === id);
+    return encontrar ? encontrar.nombre : "Sucursal Desconocida";
+  };
 
   const fetchData = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
+      const puntoVentaEfectivo =
+        !esAdminGeneral && puntoVentaUsuario
+          ? puntoVentaUsuario
+          : puntoVentaFilter;
+
       const [respPuntos, respStats] = await Promise.all([
         puntosVentaAPI.listarTodos(),
-        statsAPI.obtenerReporteFinanciero(fechaInicio, fechaFin, puntoVentaFilter),
-      ])
+        statsAPI.obtenerReporteFinanciero(
+          fechaInicio,
+          fechaFin,
+          puntoVentaEfectivo,
+        ),
+      ]);
 
-      const listaPV = respPuntos.data?.puntosVentas || []
-      setPuntosVenta(listaPV)
+      const listaPV = respPuntos.data?.puntosVentas || [];
+      const puntosFiltrados =
+        !esAdminGeneral && puntoVentaUsuario
+          ? listaPV.filter((p) => p.id === puntoVentaUsuario)
+          : listaPV;
+
+      setPuntosVenta(puntosFiltrados);
 
       if (respStats.data?.stats) {
         setKpis({
           ventasTotales: respStats.data.stats.ventasTotales || 0,
           premiosPorPagar: respStats.data.stats.premiosPorPagar || 0,
           utilidadNeta: respStats.data.stats.utilidadNeta || 0,
-        })
+        });
       }
 
-      setSucursalesData(respStats.data?.sucursales || [])
+      setSucursalesData(respStats.data?.sucursales || []);
     } catch (error) {
       Swal.fire({
-        title: 'Error',
+        title: "Error",
         text:
           error.response?.data?.message ||
-          'No se pudo estructurar el desglose financiero del panel',
-        icon: 'error',
-        background: '#111615',
-        color: '#fff',
-      })
+          "No se pudo estructurar el desglose financiero del panel",
+        icon: "error",
+        background: "#111615",
+        color: "#fff",
+      });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchData()
-  }, [fechaInicio, fechaFin, puntoVentaFilter])
+    fetchData();
+  }, [
+    fechaInicio,
+    fechaFin,
+    puntoVentaFilter,
+    esAdminGeneral,
+    puntoVentaUsuario,
+  ]);
 
   return (
     <motion.div initial="hidden" animate="visible" className="w-full pb-10">
@@ -93,17 +129,21 @@ const Reportes = () => {
       <div className="flex justify-between items-center mb-10">
         <Title
           titulo="Módulo de Reportes"
-          descripcion="Análisis financiero y control de riesgo operativo por sucursal"
+          descripcion={
+            esAdminGeneral
+              ? "Análisis financiero y control de riesgo operativo por sucursal"
+              : "Análisis financiero y control de riesgo operativo de tu punto de venta"
+          }
         />
 
         <motion.button
-          whileHover={{ scale: 1.02, backgroundColor: '#EAB308' }}
+          whileHover={{ scale: 1.02, backgroundColor: "#EAB308" }}
           whileTap={{ scale: 0.98 }}
           onClick={fetchData}
           className="bg-luck-gold text-black font-black py-3.5 px-6 rounded-2xl flex items-center gap-2 uppercase text-sm shadow-lg shadow-luck-gold/10 transition-colors"
         >
-          <LuRefreshCw size={18} className={loading ? 'animate-spin' : ''} />
-          {loading ? 'Actualizando...' : 'Actualizar'}
+          <LuRefreshCw size={18} className={loading ? "animate-spin" : ""} />
+          {loading ? "Actualizando..." : "Actualizar"}
         </motion.button>
       </div>
 
@@ -163,10 +203,17 @@ const Reportes = () => {
             />
             <select
               value={puntoVentaFilter}
+              disabled={!esAdminGeneral}
               onChange={(e) => setPuntoVentaFilter(e.target.value)}
-              className="w-full bg-[#1a1f1e] border border-white/10 rounded-2xl py-3.5 pl-12 pr-10 text-white focus:outline-none focus:border-luck-gold/50 transition-all text-sm appearance-none cursor-pointer uppercase font-bold"
+              className={`w-full bg-[#1a1f1e] border border-white/10 rounded-2xl py-3.5 pl-12 pr-10 text-white focus:outline-none focus:border-luck-gold/50 transition-all text-sm appearance-none uppercase font-bold ${
+                !esAdminGeneral
+                  ? "opacity-60 cursor-not-allowed"
+                  : "cursor-pointer"
+              }`}
             >
-              <option value="Todos">Todos los puntos</option>
+              {esAdminGeneral && (
+                <option value="Todos">Todos los puntos</option>
+              )}
               {puntosVenta.map((punto) => (
                 <option key={punto.id} value={punto.id}>
                   {punto.nombre}
@@ -187,7 +234,9 @@ const Reportes = () => {
           className="bg-[#111615] border border-white/5 rounded-3xl p-6 flex flex-col shadow-xl"
         >
           <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-black text-zinc-500 uppercase">Ventas Totales</span>
+            <span className="text-[10px] font-black text-zinc-500 uppercase">
+              Ventas Totales
+            </span>
             <LuDollarSign size={20} className="text-luck-gold" />
           </div>
           <h3 className="text-2xl font-black text-white italic">
@@ -215,11 +264,13 @@ const Reportes = () => {
           className="bg-[#111615] border border-white/5 rounded-3xl p-6 flex flex-col shadow-xl"
         >
           <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-black text-zinc-500 uppercase">Utilidad Liquida</span>
+            <span className="text-[10px] font-black text-zinc-500 uppercase">
+              Utilidad Liquida
+            </span>
             <LuDollarSign size={20} className="text-green-500" />
           </div>
           <h3
-            className={`text-2xl font-black italic ${kpis.utilidadNeta >= 0 ? 'text-green-400' : 'text-red-500'}`}
+            className={`text-2xl font-black italic ${kpis.utilidadNeta >= 0 ? "text-green-400" : "text-red-500"}`}
           >
             ${kpis.utilidadNeta.toFixed(2)}
           </h3>
@@ -247,7 +298,9 @@ const Reportes = () => {
             </thead>
             <tbody className="text-zinc-300">
               {loading ? (
-                [1, 2, 3].map((n) => <tr key={n} className="animate-pulse h-16 bg-white/5" />)
+                [1, 2, 3].map((n) => (
+                  <tr key={n} className="animate-pulse h-16 bg-white/5" />
+                ))
               ) : sucursalesData.length === 0 ? (
                 <tr>
                   <td
@@ -263,38 +316,36 @@ const Reportes = () => {
                     key={item.sucursalId}
                     className="border-t border-white/[0.03] hover:bg-white/[0.02] transition-colors tabular-nums"
                   >
-                    {/* Nombre Sucursal - Tamaño normal y legible */}
                     <td className="py-6 px-4 font-bold text-white text-sm">
                       {obtenerNombreSucursal(item.sucursalId).toUpperCase()}
                     </td>
 
-                    {/* Tickets */}
                     <td className="py-6 px-4 text-center">
                       <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/5 rounded-lg text-sm text-zinc-300 border border-white/5">
                         <LuTicket size={12} className="text-luck-gold" />
-                        <span className="font-bold">{item.ticketsVendidos}</span>
+                        <span className="font-bold">
+                          {item.ticketsVendidos}
+                        </span>
                       </div>
                     </td>
 
-                    {/* Venta */}
                     <td className="py-6 px-4 font-semibold text-zinc-200 text-sm">
                       ${item.montoVendido.toFixed(2)}
                     </td>
 
-                    {/* Ganadores */}
                     <td className="py-6 px-4 text-center">
                       <div className="inline-flex items-center gap-1.5 text-sm text-zinc-300">
                         <LuTrophy size={12} className="text-luck-gold" />
-                        <span className="font-bold">{item.ticketsGanadores}</span>
+                        <span className="font-bold">
+                          {item.ticketsGanadores}
+                        </span>
                       </div>
                     </td>
 
-                    {/* Premios */}
                     <td className="py-6 px-4 font-semibold text-zinc-300 text-sm">
                       ${item.montoPremios.toFixed(2)}
                     </td>
 
-                    {/* Otros Flujos - Ajustados a tamaño pequeño para no abrumar */}
                     <td className="py-6 px-4 text-[11px] leading-4">
                       <span className="text-emerald-500 font-bold">
                         +$ {item.otrosIngresos.toFixed(2)}
@@ -305,10 +356,11 @@ const Reportes = () => {
                       </span>
                     </td>
 
-                    {/* Balance - Color condicional sin exagerar el tamaño */}
                     <td
                       className={`py-6 px-4 text-right font-black text-sm ${
-                        item.utilidadNeta < 0 ? 'text-red-500' : 'text-emerald-400'
+                        item.utilidadNeta < 0
+                          ? "text-red-500"
+                          : "text-emerald-400"
                       }`}
                     >
                       ${item.utilidadNeta.toFixed(2)}
@@ -321,7 +373,7 @@ const Reportes = () => {
         </div>
       </motion.div>
     </motion.div>
-  )
-}
+  );
+};
 
-export default Reportes
+export default Reportes;

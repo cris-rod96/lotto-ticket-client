@@ -1,7 +1,7 @@
-import MainLayout from '@/layouts/MainLayout'
-import VendedorLayout from '@/layouts/VendedorLayout' // <--- NUEVO: Crea este layout POS para tus vendedores
-import { useAuthStore } from '@/store/useAuthStore'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import MainLayout from "@/layouts/MainLayout";
+import VendedorLayout from "@/layouts/VendedorLayout"; // <--- NUEVO: Crea este layout POS para tus vendedores
+import { useAuthStore } from "@/store/useAuthStore";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 // Importamos todo desde tu index
 import {
@@ -27,12 +27,13 @@ import {
   Tickets,
   TicketsVendedor,
   Usuarios,
-} from '@/pages/index.pages'
+} from "@/pages/index.pages";
 
 const AppRouter = () => {
-  const token = useAuthStore((state) => state.token)
-  const esAdmin = useAuthStore((state) => state.esAdministrador)
-  const isAuthenticated = !!token
+  const token = useAuthStore((state) => state.token);
+  const esAdmin = useAuthStore((state) => state.esAdministrador);
+  const esAdminGeneral = useAuthStore((state) => state.esAdminGeneral);
+  const isAuthenticated = !!token;
 
   return (
     <Routes>
@@ -56,17 +57,42 @@ const AppRouter = () => {
               <Route path="/sorteos" element={<Sorteos />} />
               <Route path="/cajas" element={<Cajas />} />
               <Route path="/reportes" element={<Reportes />} />
-              <Route path="/puntos-venta" element={<PuntosVentas />} />
+              <Route
+                path="/puntos-venta"
+                element={
+                  esAdminGeneral ? (
+                    <PuntosVentas />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
               <Route path="/cifras" element={<Cifras />} />
               <Route path="/configuracion" element={<Configuracion />} />
               <Route path="/tickets" element={<Tickets />} />
               <Route path="/catalogo" element={<Catalogo />} />
               <Route path="/suertes" element={<Suertes />} />
               <Route path="/resultados" element={<Resultados />} />
-              <Route path="/respaldos" element={<Respaldos />} />
-              <Route path="/configuracion-cupos" element={<ConfiguracionCupos />} />
+              <Route
+                path="/respaldos"
+                element={
+                  esAdminGeneral ? (
+                    <Respaldos />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/configuracion-cupos"
+                element={<ConfiguracionCupos />}
+              />
               {/* Redirección interna por si un admin intenta entrar a rutas de vendedor */}
-              <Route path="/mis-sorteos" element={<Navigate to="/sorteos" replace />} />
+              <Route
+                path="/mis-sorteos"
+                element={<Navigate to="/sorteos" replace />}
+              />
             </Route>
           )}
 
@@ -94,7 +120,7 @@ const AppRouter = () => {
         <Route path="*" element={<Navigate to="/inicio-sesion" replace />} />
       )}
     </Routes>
-  )
-}
+  );
+};
 
-export default AppRouter
+export default AppRouter;

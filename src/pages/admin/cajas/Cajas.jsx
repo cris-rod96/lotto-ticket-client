@@ -1,76 +1,110 @@
-import { motion } from 'framer-motion'
-import { useEffect, useMemo, useState } from 'react'
-import { LuLayoutDashboard } from 'react-icons/lu'
-import { useOutletContext } from 'react-router-dom'
+import { motion } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
+import { LuLayoutDashboard } from "react-icons/lu";
+import { useOutletContext } from "react-router-dom";
 
-import { cajaAPI, puntosVentaAPI } from '@/api/index.api'
-import CajaOperacionesModal from '@/components/CajaOperacionesModal'
-import { useCajaStore } from '@/store/useCajaStore'
+import { cajaAPI, puntosVentaAPI } from "@/api/index.api";
+import CajaOperacionesModal from "@/components/CajaOperacionesModal";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useCajaStore } from "@/store/useCajaStore";
 
 // Componentes Modularizados
-import CajasHeader from '@/components/headers/CajasAdminHeader'
-import CajasStats from '@/components/stats/CajasAdminStats'
-import CajasTable from '@/components/tables/CajasAdminTable'
+import CajasHeader from "@/components/headers/CajasAdminHeader";
+import CajasStats from "@/components/stats/CajasAdminStats";
+import CajasTable from "@/components/tables/CajasAdminTable";
 
 const CajasAdmin = () => {
-  const { setIsLoading, setLoadingMsg } = useOutletContext()
-  const { setCaja, setCajas, cajas, caja } = useCajaStore()
+  const { setIsLoading, setLoadingMsg } = useOutletContext();
+  const { setCaja, setCajas, cajas, caja } = useCajaStore();
+  const { user, esAdminGeneral, puntoVentaId } = useAuthStore();
+  const pvAsignado = puntoVentaId ?? user?.PuntoVentaId ?? null;
 
-  const [modalType, setModalType] = useState(null)
-  const [puntoSeleccionado, setPuntoSeleccionado] = useState('')
-  const [listaPuntos, setListaPuntos] = useState([])
-  const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 8
+  const [modalType, setModalType] = useState(null);
+  const [puntoSeleccionado, setPuntoSeleccionado] = useState("");
+  const [listaPuntos, setListaPuntos] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 8;
 
   const formatter = useMemo(
-    () => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }),
-    []
-  )
+    () =>
+      new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }),
+    [],
+  );
 
   useEffect(() => {
-    puntosVentaAPI.listarTodos().then(({ data }) => setListaPuntos(data.puntosVentas || []))
-  }, [])
+    puntosVentaAPI.listarTodos().then(({ data }) => {
+      const todos = data.puntosVentas || [];
+      if (!esAdminGeneral && pvAsignado) {
+        const propios = todos.filter((pv) => pv.id === pvAsignado);
+        setListaPuntos(propios);
+        setPuntoSeleccionado(pvAsignado);
+      } else {
+        setListaPuntos(todos);
+      }
+    });
+  }, [esAdminGeneral, pvAsignado]);
 
   useEffect(() => {
-    if (!puntoSeleccionado) return
+    const pvEfectivo =
+      !esAdminGeneral && pvAsignado ? pvAsignado : puntoSeleccionado;
+    if (!pvEfectivo) return;
+
     const cargarDatos = async () => {
-      setIsLoading(true)
-      setLoadingMsg('Consultando estado...')
+      setIsLoading(true);
+      setLoadingMsg("Consultando estado...");
       try {
         const [respHist, respAct] = await Promise.all([
-          cajaAPI.listarPorPuntoVenta(puntoSeleccionado),
-          cajaAPI.obtenerCajaAbierta(puntoSeleccionado),
-        ])
-        setCajas(respHist.data.cajas || [])
-        setCaja(respAct.data.caja || null)
-        setCurrentPage(1)
+          cajaAPI.listarPorPuntoVenta(pvEfectivo),
+          cajaAPI.obtenerCajaAbierta(pvEfectivo),
+        ]);
+        setCajas(respHist.data.cajas || []);
+        setCaja(respAct.data.caja || null);
+        setCurrentPage(1);
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
-    }
-    cargarDatos()
-  }, [puntoSeleccionado, setCaja, setCajas, setIsLoading, setLoadingMsg])
+    };
+    cargarDatos();
+  }, [
+    puntoSeleccionado,
+    esAdminGeneral,
+    pvAsignado,
+    setCaja,
+    setCajas,
+    setIsLoading,
+    setLoadingMsg,
+  ]);
 
-  const totalPages = Math.ceil(cajas.length / itemsPerPage)
+  const totalPages = Math.ceil(cajas.length / itemsPerPage);
   const currentData = useMemo(() => {
-    return cajas.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
-  }, [currentPage, cajas])
+    return cajas.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage,
+    );
+  }, [currentPage, cajas]);
 
-  const esCajaAbierta = caja?.estado === 'Abierta'
+  const esCajaAbierta = caja?.estado === "Abierta";
+  const pvActivo =
+    !esAdminGeneral && pvAsignado ? pvAsignado : puntoSeleccionado;
 
   return (
     <div className="w-full pb-10">
       <CajasHeader
-        puntoSeleccionado={puntoSeleccionado}
+        puntoSeleccionado={pvActivo}
         setPuntoSeleccionado={setPuntoSeleccionado}
         listaPuntos={listaPuntos}
         esCajaAbierta={esCajaAbierta}
         setModalType={setModalType}
+        esAdminGeneral={esAdminGeneral}
       />
 
-      {puntoSeleccionado ? (
+      {pvActivo ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          <CajasStats caja={caja} esCajaAbierta={esCajaAbierta} formatter={formatter} />
+          <CajasStats
+            caja={caja}
+            esCajaAbierta={esCajaAbierta}
+            formatter={formatter}
+          />
           <CajasTable
             currentData={currentData}
             currentPage={currentPage}
@@ -92,12 +126,12 @@ const CajasAdmin = () => {
         <CajaOperacionesModal
           type={modalType}
           onClose={() => setModalType(null)}
-          puntoVentaId={puntoSeleccionado}
+          puntoVentaId={pvActivo}
           cajaActiva={caja}
         />
       )}
     </div>
-  )
-}
+  );
+};
 
-export default CajasAdmin
+export default CajasAdmin;

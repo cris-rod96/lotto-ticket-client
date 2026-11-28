@@ -1,6 +1,6 @@
-import { useAuthStore } from '@/store/useAuthStore'
-import { useCajaStore } from '@/store/useCajaStore'
-import { useEffect, useState } from 'react'
+import { useAuthStore } from "@/store/useAuthStore";
+import { useCajaStore } from "@/store/useCajaStore";
+import { useEffect, useState } from "react";
 import {
   LuBinary,
   LuChevronLeft,
@@ -20,131 +20,134 @@ import {
   LuTrophy,
   LuUsers,
   LuWallet,
-  LuSlidersHorizontal
-} from 'react-icons/lu'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+  LuSlidersHorizontal,
+} from "react-icons/lu";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
-  const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [countdown, setCountdown] = useState(5)
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [countdown, setCountdown] = useState(5);
 
-  const location = useLocation()
-  const navigate = useNavigate()
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Traemos el estado de administración de tu store
   const esAdministrador = useAuthStore(
     (state) => state.esAdministrador ?? false,
-  )
-  const logout = useAuthStore((state) => state.logout)
-  const clearCaja = useCajaStore((state) => state.clearCaja)
+  );
+  const esAdminGeneral = useAuthStore((state) => state.esAdminGeneral ?? false);
+  const logout = useAuthStore((state) => state.logout);
+  const clearCaja = useCajaStore((state) => state.clearCaja);
 
   // Mapeo completo actualizado
   const menuItems = [
     {
-      title: 'Dashboard',
+      title: "Dashboard",
       icon: <LuLayoutDashboard />,
-      path: '/dashboard',
+      path: "/dashboard",
       soloAdmin: true,
     },
     {
-      title: 'Gestión de Tickets',
+      title: "Gestión de Tickets",
       icon: <LuTicket />,
-      path: '/tickets',
+      path: "/tickets",
       soloAdmin: false,
     },
     {
-      title: 'Gestión de Suertes',
+      title: "Gestión de Suertes",
       icon: <LuClover />,
-      path: '/suertes',
+      path: "/suertes",
       soloAdmin: true,
     },
     {
-      title: 'Catálogo de Juegos',
+      title: "Catálogo de Juegos",
       icon: <LuLibrary />,
-      path: '/catalogo',
+      path: "/catalogo",
       soloAdmin: true,
     },
     {
-      title: 'Gestión de Sorteos',
+      title: "Gestión de Sorteos",
       icon: <LuDice5 />,
-      path: '/sorteos',
+      path: "/sorteos",
       soloAdmin: true,
     },
     {
-      title: 'Resultados de Sorteos',
+      title: "Resultados de Sorteos",
       icon: <LuTrophy />,
-      path: '/resultados',
+      path: "/resultados",
       soloAdmin: true,
     },
     {
-      title: 'Gestión de Cifras',
+      title: "Gestión de Cifras",
       icon: <LuBinary />,
-      path: '/cifras',
+      path: "/cifras",
       soloAdmin: true,
     },
     {
-      title: 'Gestión de Cupos',
-      icon: <LuSlidersHorizontal />, 
-      path: '/configuracion-cupos',
+      title: "Gestión de Cupos",
+      icon: <LuSlidersHorizontal />,
+      path: "/configuracion-cupos",
       soloAdmin: true,
     },
     {
-      title: 'Gestión de Cajas',
+      title: "Gestión de Cajas",
       icon: <LuWallet />,
-      path: '/cajas',
+      path: "/cajas",
       soloAdmin: false,
     },
     {
-      title: 'Reportes',
+      title: "Reportes",
       icon: <LuTrendingUp />,
-      path: '/reportes',
+      path: "/reportes",
       soloAdmin: true,
     },
     // NUEVA OPCIÓN: Respaldos de base de datos (Exclusivo para Administradores)
     {
-      title: 'Respaldos',
+      title: "Respaldos",
       icon: <LuDatabaseBackup />,
-      path: '/respaldos',
+      path: "/respaldos",
       soloAdmin: true,
+      soloAdminGeneral: true,
     },
     {
-      title: 'Puntos de Venta',
+      title: "Puntos de Venta",
       icon: <LuStore />,
-      path: '/puntos-venta',
+      path: "/puntos-venta",
       soloAdmin: true,
+      soloAdminGeneral: true,
     },
     {
-      title: 'Gestión de Usuarios',
+      title: "Gestión de Usuarios",
       icon: <LuUsers />,
-      path: '/usuarios',
+      path: "/usuarios",
       soloAdmin: true,
     },
     {
-      title: 'Gestión de Roles',
+      title: "Gestión de Roles",
       icon: <LuShieldCheck />,
-      path: '/roles',
+      path: "/roles",
       soloAdmin: true,
     },
     {
-      title: 'Configuración',
+      title: "Configuración",
       icon: <LuSettings />,
-      path: '/configuracion',
+      path: "/configuracion",
       soloAdmin: true,
     },
-  ]
+  ];
 
   // Lógica del Cierre Seguro
   useEffect(() => {
-    let timer
+    let timer;
     if (isLoggingOut && countdown > 0) {
-      timer = setInterval(() => setCountdown((prev) => prev - 1), 1000)
+      timer = setInterval(() => setCountdown((prev) => prev - 1), 1000);
     } else if (countdown === 0) {
-      logout()
-      clearCaja()
-      navigate('/inicio-sesion')
+      logout();
+      clearCaja();
+      navigate("/inicio-sesion");
     }
-    return () => clearInterval(timer)
-  }, [isLoggingOut, countdown, logout, navigate, clearCaja])
+    return () => clearInterval(timer);
+  }, [isLoggingOut, countdown, logout, navigate, clearCaja]);
 
   return (
     <>
@@ -173,7 +176,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
       {/* CONTENEDOR PRINCIPAL DEL SIDEBAR */}
       <div
         className={`h-screen sticky top-0 left-0 z-50 transition-all duration-500 ease-in-out flex flex-col shadow-[10px_0_50px_rgba(0,0,0,1)] overflow-x-hidden 
-    ${isCollapsed ? 'hidden md:flex md:w-20' : 'flex w-72'}`}
+    ${isCollapsed ? "hidden md:flex md:w-20" : "flex w-72"}`}
       >
         {/* Fondo con imagen de fichas y overlay */}
         <div className="absolute inset-0 z-[-1] pointer-events-none">
@@ -188,8 +191,9 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
         {/* Header del Sidebar */}
         <div className="relative p-6 mb-2 flex items-center justify-between border-b border-white/5 bg-black/40">
           <div
-            className={`transition-all duration-500 overflow-hidden ${isCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'
-              }`}
+            className={`transition-all duration-500 overflow-hidden ${
+              isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"
+            }`}
           >
             <img
               src="/logo_principal.png"
@@ -203,7 +207,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
             className="p-2 text-[#D4AF37] hover:bg-[#D4AF37]/10 rounded-lg transition-all border border-[#D4AF37]/20 shadow-inner"
           >
             <LuChevronLeft
-              className={`transition-transform duration-500 ${isCollapsed ? 'rotate-180' : ''}`}
+              className={`transition-transform duration-500 ${isCollapsed ? "rotate-180" : ""}`}
             />
           </button>
         </div>
@@ -211,41 +215,47 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
         {/* Navegación - Mapeo de TODOS los ítems */}
         <nav className="flex-1 px-3 mt-4 space-y-1.5 overflow-y-auto overflow-x-hidden scrollbar-hide">
           {menuItems.map((item) => {
-            const isActive = location.pathname === item.path
+            const isActive = location.pathname === item.path;
             // Evaluamos si esta opción debe estar bloqueada para el usuario actual
-            const isBlocked = item.soloAdmin && !esAdministrador
+            const tienePermisoRol =
+              (!item.soloAdmin || esAdministrador) &&
+              (!item.soloAdminGeneral || esAdminGeneral);
+            const isBlocked = !tienePermisoRol;
 
             return (
               <Link
                 key={item.path}
-                to={isBlocked ? '#' : item.path}
+                to={isBlocked ? "#" : item.path}
                 tabIndex={isBlocked ? -1 : 0}
-                className={`flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-300 group ${isBlocked
-                    ? 'opacity-30 cursor-not-allowed pointer-events-none select-none bg-black/5'
+                className={`flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-300 group ${
+                  isBlocked
+                    ? "opacity-30 cursor-not-allowed pointer-events-none select-none bg-black/5"
                     : isActive
-                      ? 'bg-[#D4AF37] text-[#001a14] font-black shadow-[0_4px_20px_rgba(212,175,55,0.25)]'
-                      : 'text-gray-300 hover:bg-white/[0.05] hover:text-[#D4AF37]'
-                  }`}
+                      ? "bg-[#D4AF37] text-[#001a14] font-black shadow-[0_4px_20px_rgba(212,175,55,0.25)]"
+                      : "text-gray-300 hover:bg-white/[0.05] hover:text-[#D4AF37]"
+                }`}
               >
                 <div className="flex items-center gap-4">
                   {/* Icono del ítem */}
                   <span
-                    className={`text-xl flex-shrink-0 transition-colors ${isBlocked
-                        ? 'text-gray-500'
+                    className={`text-xl flex-shrink-0 transition-colors ${
+                      isBlocked
+                        ? "text-gray-500"
                         : isActive
-                          ? 'text-[#001a14]'
-                          : 'text-[#D4AF37]/80 group-hover:text-[#D4AF37]'
-                      }`}
+                          ? "text-[#001a14]"
+                          : "text-[#D4AF37]/80 group-hover:text-[#D4AF37]"
+                    }`}
                   >
                     {item.icon}
                   </span>
 
                   {/* Texto del ítem */}
                   <div
-                    className={`transition-all duration-500 ease-in-out overflow-hidden whitespace-nowrap ${isCollapsed
-                        ? 'max-w-0 opacity-0'
-                        : 'max-w-[200px] opacity-100'
-                      }`}
+                    className={`transition-all duration-500 ease-in-out overflow-hidden whitespace-nowrap ${
+                      isCollapsed
+                        ? "max-w-0 opacity-0"
+                        : "max-w-[200px] opacity-100"
+                    }`}
                   >
                     <span className="text-[11px] font-bold uppercase tracking-[0.15em]">
                       {item.title}
@@ -258,7 +268,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
                   <LuLock className="text-gray-500/50 text-xs flex-shrink-0" />
                 )}
               </Link>
-            )
+            );
           })}
         </nav>
 
@@ -270,8 +280,9 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
           >
             <LuLogOut size={18} />
             <div
-              className={`transition-all duration-500 overflow-hidden ${isCollapsed ? 'max-w-0 opacity-0' : 'max-w-[150px] opacity-100'
-                }`}
+              className={`transition-all duration-500 overflow-hidden ${
+                isCollapsed ? "max-w-0 opacity-0" : "max-w-[150px] opacity-100"
+              }`}
             >
               <span className="whitespace-nowrap pl-1">Cerrar Sesión</span>
             </div>
@@ -279,7 +290,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
         </div>
       </div>
     </>
-  )
-}
+  );
+};
 
-export default Sidebar
+export default Sidebar;
