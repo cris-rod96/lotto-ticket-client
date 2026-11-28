@@ -1,12 +1,18 @@
 import { motion } from "framer-motion";
-import { AlertTriangle, Cpu, RefreshCw, Server, ShieldAlert } from "lucide-react";
+import {
+  FaExclamationTriangle,
+  FaMicrochip,
+  FaServer,
+  FaShieldAlt,
+  FaSyncAlt,
+} from "react-icons/fa";
 import "./App.css";
 import AppRouter from "./AppRouter";
 
-const MAINTENANCE_MODE = true; // Set to false to restore normal access
-
 function App() {
-  if (MAINTENANCE_MODE) {
+  const isMaintenance = true;
+
+  if (isMaintenance) {
     return (
       <div className="fixed inset-0 z-[9999] bg-[#0a0d0c]/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto select-none">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-luck-gold/5 rounded-full blur-[120px] pointer-events-none" />
@@ -21,13 +27,13 @@ function App() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
             <div className="w-16 h-16 rounded-2xl border border-orange-500/20 bg-zinc-900 flex items-center justify-center text-orange-500">
-              <Server size={32} />
+              <FaServer size={30} />
             </div>
 
             <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-orange-500/10 border border-orange-500/20">
               <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-500 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-orange-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-500 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-orange-500" />
               </span>
               <span className="text-orange-500 text-xs font-black uppercase tracking-wider">
                 Infrastructure Maintenance
@@ -71,7 +77,7 @@ function App() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             <div className="bg-zinc-900/80 border border-white/5 rounded-2xl p-4 flex items-start gap-3.5">
               <div className="p-2.5 rounded-xl bg-luck-gold/10 text-luck-gold shrink-0">
-                <Cpu size={20} />
+                <FaMicrochip size={20} />
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
@@ -85,7 +91,7 @@ function App() {
 
             <div className="bg-zinc-900/80 border border-white/5 rounded-2xl p-4 flex items-start gap-3.5">
               <div className="p-2.5 rounded-xl bg-orange-500/10 text-orange-500 shrink-0">
-                <ShieldAlert size={20} />
+                <FaShieldAlt size={20} />
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
@@ -100,7 +106,10 @@ function App() {
 
           <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium">
-              <AlertTriangle size={16} className="text-luck-gold shrink-0" />
+              <FaExclamationTriangle
+                size={15}
+                className="text-luck-gold shrink-0"
+              />
               <span>All recorded data and balances remain safely stored.</span>
             </div>
 
@@ -109,7 +118,7 @@ function App() {
               onClick={() => window.location.reload()}
               className="w-full sm:w-auto px-6 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 hover:border-luck-gold/50 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
-              <RefreshCw size={15} className="text-luck-gold" />
+              <FaSyncAlt size={14} className="text-luck-gold" />
               Check Status
             </button>
           </div>
