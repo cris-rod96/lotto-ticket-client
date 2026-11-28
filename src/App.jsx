@@ -1,18 +1,36 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
+  FaCheckCircle,
   FaExclamationTriangle,
   FaMicrochip,
   FaServer,
   FaShieldAlt,
-  FaSyncAlt,
 } from "react-icons/fa";
 import "./App.css";
 import AppRouter from "./AppRouter";
 
-function App() {
-  const isMaintenance = true;
+const NOTICE_STORAGE_KEY = "maintenance_completed_notice_shown_v1";
 
-  if (isMaintenance) {
+function App() {
+  const [showNotice, setShowNotice] = useState(() => {
+    try {
+      return sessionStorage.getItem(NOTICE_STORAGE_KEY) !== "true";
+    } catch {
+      return true;
+    }
+  });
+
+  const handleContinue = () => {
+    try {
+      sessionStorage.setItem(NOTICE_STORAGE_KEY, "true");
+    } catch {
+      // Ignorar si el almacenamiento del navegador está restringido
+    }
+    setShowNotice(false);
+  };
+
+  if (showNotice) {
     return (
       <div className="fixed inset-0 z-[9999] bg-[#0a0d0c]/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto select-none">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-luck-gold/5 rounded-full blur-[120px] pointer-events-none" />
@@ -26,17 +44,17 @@ function App() {
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-luck-gold to-transparent opacity-60" />
 
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-            <div className="w-16 h-16 rounded-2xl border border-orange-500/20 bg-zinc-900 flex items-center justify-center text-orange-500">
+            <div className="w-16 h-16 rounded-2xl border border-luck-gold/25 bg-zinc-900 flex items-center justify-center text-luck-gold">
               <FaServer size={30} />
             </div>
 
-            <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-orange-500/10 border border-orange-500/20">
+            <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20">
               <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-orange-500" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
               </span>
-              <span className="text-orange-500 text-xs font-black uppercase tracking-wider">
-                Infrastructure Maintenance
+              <span className="text-emerald-400 text-xs font-black uppercase tracking-wider">
+                Maintenance Completed
               </span>
             </div>
           </div>
@@ -46,31 +64,32 @@ function App() {
               Official Network Notice • Vercel Edge Network
             </p>
             <h1 className="text-2xl md:text-4xl font-black italic tracking-tight uppercase text-white">
-              Server Restructuring & 2027 Architecture Update
+              Service Restored & 2027 Architecture Ready
             </h1>
           </div>
 
           <div className="space-y-4 text-zinc-400 text-sm md:text-base leading-relaxed mb-8">
             <p>
-              Our deployment nodes on{" "}
-              <strong className="text-white font-semibold">Vercel</strong> are
-              currently undergoing scheduled{" "}
+              Scheduled infrastructure maintenance on{" "}
+              <strong className="text-white font-semibold">Vercel</strong> has
+              been{" "}
               <strong className="text-luck-gold font-semibold">
-                global infrastructure restructuring
+                successfully completed
               </strong>
-              .
+              . We sincerely apologize for any inconvenience or temporary
+              disruption caused during the window.
             </p>
             <p>
-              This maintenance is required to transition into the{" "}
+              Our deployment nodes are now aligned with the{" "}
               <strong className="text-white font-semibold">
                 new hosting plans taking effect this December
               </strong>{" "}
-              and to implement the core architectural upgrades scheduled for{" "}
+              and the core architectural upgrades prepared for{" "}
               <strong className="text-white font-semibold">2027</strong>.
             </p>
             <p className="text-zinc-300 font-medium">
-              All providers will be notified immediately once the service is
-              reactivated and normal operations resume.
+              All providers have been notified that the service is back online
+              and normal operations have resumed.
             </p>
           </div>
 
@@ -81,16 +100,16 @@ function App() {
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                  Technical Reason
+                  Update Scope
                 </p>
                 <p className="text-sm font-bold text-white mt-0.5">
-                  2027 Restructuring & Dec. Plans
+                  2027 Architecture & Dec. Plans
                 </p>
               </div>
             </div>
 
             <div className="bg-zinc-900/80 border border-white/5 rounded-2xl p-4 flex items-start gap-3.5">
-              <div className="p-2.5 rounded-xl bg-orange-500/10 text-orange-500 shrink-0">
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 shrink-0">
                 <FaShieldAlt size={20} />
               </div>
               <div>
@@ -98,7 +117,7 @@ function App() {
                   Operational Status
                 </p>
                 <p className="text-sm font-bold text-white mt-0.5">
-                  Access Temporarily Locked
+                  Online & Fully Operational
                 </p>
               </div>
             </div>
@@ -110,16 +129,19 @@ function App() {
                 size={15}
                 className="text-luck-gold shrink-0"
               />
-              <span>All recorded data and balances remain safely stored.</span>
+              <span>
+                All recorded data and balances remain intact. Shown once per
+                session.
+              </span>
             </div>
 
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={handleContinue}
               className="w-full sm:w-auto px-6 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 hover:border-luck-gold/50 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
-              <FaSyncAlt size={14} className="text-luck-gold" />
-              Check Status
+              <FaCheckCircle size={14} className="text-luck-gold" />
+              Continue to Platform
             </button>
           </div>
         </motion.div>
