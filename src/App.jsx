@@ -13,12 +13,12 @@ import './App.css'
 import AppRouter from './AppRouter'
 
 const MAINTENANCE_MODE = true
-const ESTIMATED_TIME_EC = '09:30'
+const ESTIMATED_TIME_EC = '09:50'
 
 const COPY = {
   es: {
     badge: 'Cola de Reconversión Activa',
-    queuePill: 'Turno #04 · Ventana ECT',
+    queuePill: 'Turno #14 · Ventana ECT',
     titleMain: 'SERVICIO EN',
     titleAccent: 'COLA',
     message:
