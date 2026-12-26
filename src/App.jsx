@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion'
 import { useState } from 'react'
 import {
+  LuClock,
   LuGlobe,
+  LuListOrdered,
   LuRefreshCw,
   LuServer,
   LuShieldCheck,
@@ -11,61 +13,68 @@ import './App.css'
 import AppRouter from './AppRouter'
 
 const MAINTENANCE_MODE = true
+const ESTIMATED_TIME_EC = '09:03'
 
 const COPY = {
   es: {
-    badge: 'Actualización de Infraestructura',
-    titleMain: 'PLATAFORMA EN',
-    titleAccent: 'RECONVERSIÓN',
+    badge: 'Cola de Reconversión Activa',
+    queuePill: 'Turno #04 · Ventana ECT',
+    titleMain: 'SERVICIO EN',
+    titleAccent: 'COLA',
     message:
-      'Estamos atravesando un proceso de reconversión tecnológica para adoptar nuestros nuevos planes y tarifas. Actualmente, múltiples proyectos están siendo migrados y sus zonas de localización se están ajustando a nuevos servidores de alto rendimiento para brindarte un mejor servicio.',
+      'Tu sesión está en fila mientras completamos la reconversión tecnológica para adoptar nuestros nuevos planes y tarifas. Varios proyectos ya están cruzando el carril de migración y ajustando su zona de localización hacia nuevos servidores de alto rendimiento.',
+    etaLabel: 'Reapertura estimada',
+    etaValue: `${ESTIMATED_TIME_EC} · Hora de Ecuador (UTC-5)`,
     items: [
       {
         icon: LuSparkles,
         title: 'Nuevos Planes y Tarifas',
-        desc: 'Optimización comercial y nuevas capacidades.',
+        desc: 'Sincronizando esquemas comerciales sin perder tu historial.',
       },
       {
         icon: LuServer,
-        title: 'Migración de Proyectos',
-        desc: 'Transferencia segura hacia nuevos nodos.',
+        title: 'Carril de Migración',
+        desc: 'Proyectos moviéndose por lotes a nodos de nueva generación.',
       },
       {
         icon: LuGlobe,
-        title: 'Ajuste de Localización',
-        desc: 'Menor latencia y mayor estabilidad regional.',
+        title: 'Zona Ecuador (ECT)',
+        desc: 'Enrutamiento optimizado para menor latencia y mayor estabilidad.',
       },
     ],
-    status: 'La plataforma volverá a estar activa en unos momentos.',
-    cta: 'REINTENTAR CONEXIÓN',
-    footer: 'Terminal de Venta Autorizada',
+    status: `Operativo desde las ${ESTIMATED_TIME_EC} hora de Ecuador. Mantén esta pestaña o reintenta en un momento.`,
+    cta: 'REVISAR MI TURNO',
+    footer: 'Terminal de Venta Autorizada · Control de Cola',
   },
   en: {
-    badge: 'Infrastructure Upgrade',
-    titleMain: 'PLATFORM UNDER',
-    titleAccent: 'RECONVERSION',
+    badge: 'Reconversion Queue Active',
+    queuePill: 'Slot #04 · ECT Window',
+    titleMain: 'SERVICE IN',
+    titleAccent: 'QUEUE',
     message:
-      'We are undergoing a technological reconversion process to adopt our new plans and rates. Currently, multiple projects are being migrated and their localization zones are being adjusted to new high-performance servers to provide you with a better service.',
+      'Your session is lined up while we finish our technological reconversion to roll out new plans and rates. Active projects are moving through the migration lane and tuning their localization zones onto high-performance servers.',
+    etaLabel: 'Estimated go-live',
+    etaValue: `${ESTIMATED_TIME_EC} · Ecuador Time (UTC-5)`,
     items: [
       {
         icon: LuSparkles,
         title: 'New Plans & Rates',
-        desc: 'Commercial optimization and new capabilities.',
+        desc: 'Syncing pricing tiers while keeping your records intact.',
       },
       {
         icon: LuServer,
-        title: 'Project Migration',
-        desc: 'Secure transfer to new server nodes.',
+        title: 'Migration Lane',
+        desc: 'Projects shifting in batches to next-gen server nodes.',
       },
       {
         icon: LuGlobe,
-        title: 'Localization Adjustment',
-        desc: 'Lower latency and improved regional stability.',
+        title: 'Ecuador Zone (ECT)',
+        desc: 'Routing tuned for lower latency and rock-solid uptime.',
       },
     ],
-    status: 'The platform will be back online shortly.',
-    cta: 'RETRY CONNECTION',
-    footer: 'Authorized Sales Terminal',
+    status: `Back in service from ${ESTIMATED_TIME_EC} Ecuador time. Hold tight or check your spot shortly.`,
+    cta: 'CHECK MY SPOT',
+    footer: 'Authorized Sales Terminal · Queue Control',
   },
 }
 
@@ -141,27 +150,34 @@ function MaintenanceScreen() {
 
           <div className="relative bg-black/40 backdrop-blur-3xl border border-white/10 rounded-[2rem] shadow-2xl p-6 sm:p-10">
             {/* Selector de idioma ES / EN */}
-            <div className="flex items-center justify-between gap-3 mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-luck-gold/10 border border-luck-gold/30 text-luck-gold text-[10px] sm:text-xs font-bold uppercase tracking-widest">
                 <span className="w-2 h-2 rounded-full bg-luck-gold animate-pulse" />
                 {t.badge}
               </div>
 
-              <div className="inline-flex bg-white/5 border border-white/10 rounded-xl p-1">
-                {['es', 'en'].map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setLang(code)}
-                    className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${
-                      lang === code
-                        ? 'bg-gradient-to-r from-luck-gold to-luck-gold-dark text-luck-green-dark shadow-sm'
-                        : 'text-white/50 hover:text-white'
-                    }`}
-                  >
-                    {code}
-                  </button>
-                ))}
+              <div className="flex items-center gap-2">
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-white/70 text-[11px] font-mono">
+                  <LuListOrdered className="text-luck-gold" size={13} />
+                  {t.queuePill}
+                </span>
+
+                <div className="inline-flex bg-white/5 border border-white/10 rounded-xl p-1">
+                  {['es', 'en'].map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setLang(code)}
+                      className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${
+                        lang === code
+                          ? 'bg-gradient-to-r from-luck-gold to-luck-gold-dark text-luck-green-dark shadow-sm'
+                          : 'text-white/50 hover:text-white'
+                      }`}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -182,6 +198,17 @@ function MaintenanceScreen() {
               <p className="mt-4 text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl">
                 {t.message}
               </p>
+
+              {/* Bloque destacado con la hora de Ecuador */}
+              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 px-4 py-2.5 rounded-2xl bg-luck-gold/10 border border-luck-gold/30 text-luck-gold">
+                <LuClock size={17} className="shrink-0" />
+                <span className="text-[11px] uppercase tracking-widest font-bold text-white/70">
+                  {t.etaLabel}:
+                </span>
+                <span className="font-mono font-black text-sm sm:text-base text-yellow-200">
+                  {t.etaValue}
+                </span>
+              </div>
             </div>
 
             {/* Puntos clave de la migración */}
