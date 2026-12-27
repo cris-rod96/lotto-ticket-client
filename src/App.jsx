@@ -12,7 +12,7 @@ import {
 import './App.css'
 import AppRouter from './AppRouter'
 
-const MAINTENANCE_MODE = true
+const MAINTENANCE_MODE = false
 const ESTIMATED_TIME_EC = '23:50'
 
 const COPY = {
